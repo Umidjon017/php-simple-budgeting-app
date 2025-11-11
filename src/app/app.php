@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types = 1);
+declare (strict_types = 1);
 
 function getTransactionFiles(string $dirPath): array
 {
@@ -10,58 +10,57 @@ function getTransactionFiles(string $dirPath): array
         if (is_file($dirPath . DIRECTORY_SEPARATOR . $file)) {
             $files[] = $dirPath . $file;
         }
-//        if (is_dir($file)) {
-//            continue;
-//        }
-//        $files[] = $dirPath . $file;
     }
+
     return $files;
 }
 
-function getTransactions(string $filename, ?callable $transactionHandler = null): array
+function getTransactions(string $fileName, ?callable $transactionHandler = null): array
 {
-    $transactions = [];
+    if (! file_exists($fileName)) {
+        trigger_error("File: $fileName does not exist", E_USER_ERROR);
+    }
 
-    $file = fopen($filename, "r");
-
+    $file = fopen($fileName, 'r');
     fgetcsv($file);
+
+    $transactions = [];
 
     while (($transaction = fgetcsv($file)) !== false) {
         if ($transactionHandler !== null) {
             $transaction = $transactionHandler($transaction);
         }
-
         $transactions[] = $transaction;
     }
 
     return $transactions;
 }
 
-function extractTransactions(array $transactions): array
+function extractTransactions(array $transactionRow): array
 {
-    [$date, $checkNumber, $description, $amount] = $transactions;
+    [$dates, $checkNumbers, $descriptions, $amounts] = $transactionRow;
 
-    $amount = (float) str_replace(['$', ','], '', $amount);
+    $amounts = (float) str_replace(['$', ','], '', $amounts);
 
     return [
-        'date' => $date,
-        'checkNumber' => $checkNumber,
-        'description' => $description,
-        'amount' => $amount
+        'dates' => $dates,
+        'checkNumbers' => $checkNumbers,
+        'descriptions' => $descriptions,
+        'amounts' => $amounts,
     ];
 }
 
-function calculateTransactionAmounts(array $transactions): array
+function calculateTotals(array $transactions): array
 {
     $totals = ['netTotal' => 0, 'totalIncome' => 0, 'totalExpense' => 0];
 
     foreach ($transactions as $transaction) {
-        $totals['netTotal'] += $transaction['amount'];
+        $totals['netTotal'] += $transaction['amounts'];
 
-        if ($transaction['amount'] > 0) {
-            $totals['totalIncome'] += $transaction['amount'];
+        if ($transaction['amounts'] >= 0) {
+            $totals['totalIncome'] += $transaction['amounts'];
         } else {
-            $totals['totalExpense'] += $transaction['amount'];
+            $totals['totalExpense'] += $transaction['amounts'];
         }
     }
 
